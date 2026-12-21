@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - Unreleased
+
+- Ported to Cytoscape 3.11, which this version requires. The app now builds with Java 25 against Jakarta REST and Jakarta Servlet. The last version for Cytoscape 3.10 is 1.0.3. [issues/25](https://github.com/cytoscape/cytoscape-desktop-mcp/issues/25)
+- The `/mcp` endpoint is now served by the MCP SDK's own servlet, which replaces a copy of the SDK's code.
+- Added `GET /mcp`, which opens an event stream for server notifications as the MCP standard describes. Earlier versions refused it.
+
 ## [1.0.3] - 2026-08-31
 
 - Fixed the app suppressing Cytoscape's Starter Panel on startup: building the command index registered a temporary network that raced Cytoscape's one-time "is this session empty?" check, leaving `View > Show Starter Panel` permanently unresponsive. The index is now built lazily on the first `command_gateway_search` call rather than at startup, and no longer refreshes during shutdown. [pull/19](https://github.com/cytoscape/cytoscape-desktop-mcp/pull/19)

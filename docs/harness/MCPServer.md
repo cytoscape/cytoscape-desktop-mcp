@@ -12,9 +12,10 @@ Architecture decision record for the MCP server embedded in the Cytoscape Deskto
 
 The `/mcp` endpoint implements the **MCP 2025-03-26 Streamable HTTP transport** exclusively. The deprecated HTTP+SSE transport (which used separate `GET /sse` and `POST /messages` endpoints) is **not** supported.
 
-Streamable HTTP uses a single `POST /mcp` endpoint:
+Streamable HTTP uses a single `/mcp` endpoint:
 - **Initialize** — returns `Content-Type: application/json` with the server's capabilities
 - **Tool calls / notifications** — returns `Content-Type: text/event-stream`; each JSON-RPC message is written as an event line. This `text/event-stream` wire format within a single HTTP response is mandated by the MCP 2025-03-26 spec and is distinct from the deprecated SSE transport mechanism.
+- **Server notifications** — `GET /mcp` with an `mcp-session-id` header and `Accept: text/event-stream` opens a stream that stays open; notifications for the session arrive on it as `message` events
 - **Session termination** — `DELETE /mcp` with `mcp-session-id` header
 - **Health check** — `GET /mcp/health`; stateless, no session required (see below)
 
@@ -31,23 +32,28 @@ This is the endpoint used by `McpLivenessProbe` to drive the green/red toolbar b
 
 `GET /mcp/manifest` returns a complete Markdown catalog of every tool, prompt, resource, and resource template registered on the server, including full JSON schema definitions for each artifact's input and output. The file is generated at build time by `MCPManifest.main()` (a `generateManifest` Gradle task that runs before `jar`) and bundled into the application JAR as the classpath resource `/MCPManifest.md`. After running `make build` the generated file is also readable locally at `build/generated/manifest/MCPManifest.md`.
 
-## JAX-RS endpoint registration via publisher-5.3
+## The MCP servlet
 
-`McpEndpoint` is a standard JAX-RS resource class annotated with `@Path("/mcp")`. It is registered as an OSGi service in `CyActivator`. publisher-5.3 (osgi-jax-rs-connector) discovers the `@Path` annotation on the service instance and hot-mounts it into CyREST's Jersey `RootApplication`.
+`/mcp` is served by the MCP SDK's own `HttpServletStreamableServerTransportProvider`, a `jakarta.servlet` servlet. Its constructor is private, so `McpServletTransport` builds one with the SDK's builder.
 
-**Critical constraint — no `@Context` injection:** `McpEndpoint` uses only `@HeaderParam` (String) and `InputStream` for all request data. It has zero `@Context` field or parameter injections. This is intentional:
+`McpServletPublisher` publishes it through the OSGi HTTP Whiteboard, by registering it as a `jakarta.servlet.Servlet` service with the path `/mcp` and async support. CyREST 4 publishes its Jersey servlet the same way at `/*`. The exact path wins, so `/mcp` reaches the MCP servlet and everything else, `/mcp/health` included, reaches CyREST.
 
-When a JAX-RS singleton with `@Context HttpServletRequest` or `@Context HttpServletResponse` fields is registered, Jersey triggers HK2 proxy generation during `ServletContainer.init()`. In CyREST's publisher-5.3 environment this init runs on a background `ScheduledExecutorService` thread — if it throws a `ServletException`, the exception is silently swallowed by the thread's `UncaughtExceptionHandler` and the `isJerseyReady` flag never becomes `true`. The result is **all** CyREST endpoints returning 503 permanently.
+`McpServletFilter` sits in front of the servlet and adapts it in four ways:
 
-## McpTransportProvider — why it's a port of the SDK transport
+| What the filter does | Why |
+|---|---|
+| Adds CyREST's cross-origin headers | CyREST adds them in a Jersey filter, which `/mcp` bypasses |
+| Hides `Last-Event-ID` | The SDK keeps no event history. Given this header it answers with a stream that never receives anything, so a client that reconnects would miss every notification |
+| Sends the headers when a stream opens | The SDK sends them with the first event, which leaves a client waiting on a quiet stream |
+| Drops event ids that hold the session id | The SDK uses the session id where a message has no event id, and event ids have to be unique |
 
-`McpTransportProvider` reimplements the same wire-protocol logic as the SDK's `HttpServletStreamableServerTransportProvider` using JAX-RS types instead of `jakarta.servlet`. Two reasons make the SDK class unusable here:
+`McpServletTransport` also gives the servlet a JSON mapper that writes an error as `{"code", "message"}`. By default the SDK serializes the Java exception, stack trace included.
 
-1. **Namespace mismatch.** The SDK transport extends `jakarta.servlet.http.HttpServlet` and uses `jakarta.servlet.AsyncContext`. CyREST runs on Jetty 9.4 / Pax Web 7 (Servlet 3.1, `javax.servlet` namespace). The `javax.servlet-api` bundle in Cytoscape's OSGi container is permanently in INSTALLED state — it never resolves, so `javax.servlet` is also unavailable to third-party bundles. Either namespace is a dead end.
+Check these five points when upgrading the SDK. They hold for SDK 1.1.0, and the tests in `McpServletTransportTest` and `McpGetStreamIT` cover them.
 
-2. **JAX-RS hand-off boundary.** By the time a request reaches `McpEndpoint`, it has already passed through Jersey's pipeline. The method parameters are a deserialized `InputStream` body and `@HeaderParam` strings — there is no `HttpServletRequest` or `AsyncContext` in scope. `McpEndpoint` cannot delegate to a class that requires them.
+## JAX-RS endpoints through CyREST
 
-`McpTransportProvider` works around both constraints using only standard JAX-RS types: `InputStream` for the request body, `Response` for single JSON replies, and `StreamingOutput` (which runs on a Jetty worker thread and blocks until the MCP session completes) for streaming responses.
+`McpEndpoint` is a Jakarta REST resource annotated with `@Path("/mcp")`. It is registered as an OSGi service in `CyActivator`, and CyREST adds it to its Jersey application. It serves `/mcp/health` and `/mcp/manifest`.
 
 ## sync vs async server choice
 
@@ -62,7 +68,7 @@ This is correct because:
 
 ## SDK version pinning
 
-`io.modelcontextprotocol.sdk:mcp-bom:1.0.0` is used, with the two required split modules:
+`io.modelcontextprotocol.sdk:mcp-bom:1.1.0` is used, with the two required split modules:
 
 ```
 io.modelcontextprotocol.sdk:mcp-core
@@ -77,15 +83,18 @@ The SDK version supports last 3 mcp protocol releases with 2025-11-25 being the 
 
 ```
 HTTP POST /mcp
-  -> McpEndpoint.handlePost(accept, sessionId, body)   [JAX-RS @Path("/mcp")]
-    -> McpTransportProvider.handlePost(accept, sessionId, body)
+  -> McpServletFilter
+    -> HttpServletStreamableServerTransportProvider    [MCP SDK servlet]
       -> parses JSON-RPC, manages sessions
-      -> sessionFactory.create(transport)               [set by McpServer.sync().build()]
         -> McpSyncServer -> McpAsyncServer
           -> tool handler (e.g. LoadNetworkViewTool)
             -> runs on Schedulers.boundedElastic()
-          -> result written back via StreamingOutput / Response
+          -> result written back as an event
 ```
+
+## Container tests
+
+`make integration-test` starts a real Karaf with Pax Exam, installs the built app JAR and tests it over HTTP. A stand-in bundle (`src/desktopStandIn`) supplies inert desktop services and a Jersey servlet at `/*`. The Karaf log of each run is kept in `build/karaf/<id>/data/log/karaf.log`.
 
 ## Tools package
 

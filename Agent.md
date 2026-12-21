@@ -57,9 +57,9 @@ Do **not** call `toolbar.add(mcpPanel, 0)` — this places the button inside the
 `CyActivator` extends `AbstractCyActivator`. The MCP server and JAX-RS endpoint are started inside `initializeApp()`, which is called after `AppsFinishedStartingEvent` to ensure all Cytoscape services are registered before being looked up. `shutDown()` stops the transport and server; OSGi service unregistration is automatic.
 
 ### MCP Server Architecture
-- **Transport:** MCP 2025-03-26 **Streamable HTTP** transport only (not the deprecated HTTP+SSE transport). `McpTransportProvider` implements `McpStreamableServerTransportProvider` using JAX-RS `Response`/`StreamingOutput`/`InputStream` — no `javax.servlet` types.
-- **Endpoint registration:** `McpEndpoint` (`@Path("/mcp")`) registered as an OSGi service. publisher-5.3 (osgi-jax-rs-connector) discovers the `@Path` annotation and hot-mounts it into Jersey. **No `@Context` injection** — all request data arrives as `@HeaderParam` strings and `InputStream`, which avoids the HK2 proxy-generation failure that would cause Jersey's init to fail silently (503 for all CyREST endpoints).
-- **MCP endpoint:** `POST/DELETE /mcp` on CyREST's existing port (default 1234)
+- **Transport:** MCP 2025-03-26 **Streamable HTTP** transport only (not the deprecated HTTP+SSE transport), served by the MCP SDK's own `jakarta.servlet` servlet. `McpServletTransport` builds it and `McpServletFilter` adapts it.
+- **Endpoint registration:** `McpServletPublisher` registers the servlet with the OSGi HTTP Whiteboard at exactly `/mcp`. `McpEndpoint` (`@Path("/mcp")`) is a Jakarta REST resource that CyREST serves; it answers `/mcp/health` and `/mcp/manifest`.
+- **MCP endpoint:** `POST/GET/DELETE /mcp` on CyREST's existing port (default 1234)
 - **Server type:** `McpSyncServer` (synchronous) — tool calls run on `Schedulers.boundedElastic()` automatically
 - **Bundle version** is read from `bundleContext.getBundle().getVersion()` at startup and passed to `McpServer.sync().serverInfo()`
 - **Architecture decisions:** See [docs/product-specs/MCPServer.md](docs/product-specs/MCPServer.md) for details on transport design, sync vs async, and SDK version pinning
@@ -93,15 +93,16 @@ The tool downloads the CX stream directly from NDEx via `URL.openStream()`, then
 **Tool use examples** are embedded in the tool description string (not the MCP `Tool` schema, which has no `inputExamples` field) to improve LLM accuracy when invoking the tool.
 
 ### Testing
-- JUnit 4 + Mockito 4 — mock all Cytoscape services at the service boundary
+- JUnit 4 + Mockito 5 — mock all Cytoscape services at the service boundary
+- `make integration-test` runs the built JAR inside Karaf (Pax Exam) and tests it over HTTP; see `src/integrationTest` and `src/desktopStandIn`
 - No `xvfb-run` required (no AWT/Desktop usage in this app)
 
 ## Dependencies
-- **Cytoscape APIs 3.10.0** — all `compileOnly` (provided by OSGi runtime)
-- **JAX-RS API 2.0** (`javax.ws.rs:javax.ws.rs-api`) — `compileOnly` (provided by CyREST's Jersey runtime)
-- **MCP SDK 0.12.1** (`io.modelcontextprotocol.sdk:mcp`) — embedded in bundle JAR
+- **Cytoscape APIs 3.11.0-SNAPSHOT** — all `compileOnly` (provided by OSGi runtime). Run `make cytoscape-api` once to build them into the local Maven repository
+- **Jakarta REST 3.1 and Jakarta Servlet 6.0 APIs** — `compileOnly` (provided by CyREST and Pax Web)
+- **MCP SDK 1.1.0** (`io.modelcontextprotocol.sdk:mcp-core`, `mcp-json-jackson2`) — embedded in bundle JAR
 - **Jackson 2.17.2** — embedded in bundle JAR
 - Non-provided deps are physically unpacked into the bundle JAR via the `embed` Gradle configuration
 
 ## CI
-GitHub Actions (`.github/workflows/ci.yml`) runs `make test` on every push and PR to main using JDK 17 + Temurin + Gradle cache. No `xvfb-run` needed.
+GitHub Actions (`.github/workflows/ci.yml`) builds the Cytoscape 3.11 API, then runs `make test` and `make integration-test` on every push and PR to main using JDK 25 + Temurin + Gradle cache.

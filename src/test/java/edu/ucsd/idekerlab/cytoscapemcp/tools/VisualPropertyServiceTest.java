@@ -301,7 +301,7 @@ public class VisualPropertyServiceTest {
 
     @Test(expected = Exception.class)
     public void parseValue_nodeShape_invalid_throwsException() throws Exception {
-        service.parseValue(BasicVisualLexicon.NODE_SHAPE, "Pentagon");
+        service.parseValue(BasicVisualLexicon.NODE_SHAPE, "Squircle");
     }
 
     @Test
@@ -341,7 +341,12 @@ public class VisualPropertyServiceTest {
 
     @Test(expected = Exception.class)
     public void parseNodeShape_invalid_throwsException() throws Exception {
-        service.parseNodeShape("Pentagon");
+        service.parseNodeShape("Squircle");
+    }
+
+    @Test
+    public void parseNodeShape_shapeAddedIn311() throws Exception {
+        assertSame(NodeShapeVisualProperty.PENTAGON, service.parseNodeShape("Pentagon"));
     }
 
     // ---- parseArrowShape ----

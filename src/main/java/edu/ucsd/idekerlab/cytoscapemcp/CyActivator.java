@@ -54,6 +54,7 @@ import org.cytoscape.work.SynchronousTaskManager;
 import org.cytoscape.work.TaskManager;
 
 import io.modelcontextprotocol.server.McpSyncServer;
+import io.modelcontextprotocol.server.transport.HttpServletStreamableServerTransportProvider;
 
 public class CyActivator extends AbstractCyActivator {
 
@@ -78,7 +79,7 @@ public class CyActivator extends AbstractCyActivator {
     private static final long INDEX_BUILD_TIMEOUT_SECONDS = 30;
 
     private volatile McpSyncServer mcpServer;
-    private volatile McpTransportProvider transportProvider;
+    private volatile McpServletPublisher servletPublisher;
     private volatile BundleContext bundleContext;
     private volatile CommandService commandService;
     private volatile CommandETLService commandETLService;
@@ -153,7 +154,7 @@ public class CyActivator extends AbstractCyActivator {
         LOGGER.info("Registering AppsFinishedStartingListener");
 
         // Defer MCP server init until all Cytoscape apps have finished osgi load and starting.
-        // This ensures javax.servlet is on classpath from CyRest app. Also, by deferring,
+        // This ensures CyREST and the HTTP whiteboard are up. Also, by deferring,
         // can log during the deferred init routines as the logger infrastructure is fully ready.
         AppsFinishedStartingListener listener =
                 new AppsFinishedStartingListener() {
@@ -499,7 +500,7 @@ public class CyActivator extends AbstractCyActivator {
             CyTableManager tableManager,
             Runnable ensureCommandIndexed) {
 
-        transportProvider = new McpTransportProvider();
+        HttpServletStreamableServerTransportProvider transport = McpServletTransport.create();
 
         // Build the MCP server. Version is read from the OSGi bundle manifest
         // at runtime so it stays in sync with the Gradle build version automatically.
@@ -507,7 +508,7 @@ public class CyActivator extends AbstractCyActivator {
         LOGGER.info("Building MCP sync server (bundle version {})...", bundleVersion);
         mcpServer =
                 McpServerFactory.create(
-                        transportProvider,
+                        transport,
                         new ObjectMapper(),
                         bundleVersion,
                         cyProperties,
@@ -536,12 +537,15 @@ public class CyActivator extends AbstractCyActivator {
                         ensureCommandIndexed);
         LOGGER.info("MCP sync server built");
 
-        // Register McpEndpoint as an OSGi service under its concrete class type.
-        // publisher-5.3's ResourceTracker discovers the @Path("/mcp") annotation on the class
-        // and hot-mounts it into Jersey — no javax.servlet types needed, no HK2 proxy issues.
-        McpEndpoint mcpEndpoint = new McpEndpoint(transportProvider);
+        McpServletPublisher publisher = new McpServletPublisher(bundleContext);
+        publisher.publish(transport);
+        servletPublisher = publisher;
+
+        // CyREST finds the @Path annotation on this service and serves /mcp/health and
+        // /mcp/manifest from its own Jersey servlet.
+        McpEndpoint mcpEndpoint = new McpEndpoint(publisher::isPublished);
         registerService(bundleContext, mcpEndpoint, McpEndpoint.class, new Properties());
-        LOGGER.info("McpEndpoint registered as OSGi service at /mcp (version {})", bundleVersion);
+        LOGGER.info("MCP server available at /mcp (version {})", bundleVersion);
     }
 
     /**
@@ -695,10 +699,8 @@ public class CyActivator extends AbstractCyActivator {
         if (commandService != null) {
             commandService.close();
         }
-        // Close the SDK server first so it can perform its own orderly shutdown,
-        // then close the transport. mcpServer.close() delegates to the transport's
-        // closeGracefully() internally, so closing transport first would cause the
-        // SDK to see an already-closed transport during its shutdown sequence.
+        // Close the SDK server first: it ends every open session and stream through the
+        // transport. Withdrawing the servlet then takes /mcp off the HTTP port.
         if (mcpServer != null) {
             try {
                 mcpServer.close();
@@ -707,13 +709,9 @@ public class CyActivator extends AbstractCyActivator {
                 LOGGER.warn("Error stopping MCP server", e);
             }
         }
-        if (transportProvider != null) {
-            try {
-                transportProvider.closeGracefully().block();
-                LOGGER.info("MCP transport provider closed gracefully");
-            } catch (Exception e) {
-                LOGGER.warn("Error closing MCP transport provider", e);
-            }
+        if (servletPublisher != null) {
+            servletPublisher.withdraw();
+            LOGGER.info("MCP servlet withdrawn");
         }
     }
 }

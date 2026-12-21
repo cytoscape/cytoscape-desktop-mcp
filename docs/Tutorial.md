@@ -5,7 +5,7 @@
 This tutorial walks through the complete workflow of connecting Claude Desktop to Cytoscape Desktop via the MCP server and using it to load a biological network from NDEx as the current view.
 
 **Prerequisites:**
-- Cytoscape 3.10+ installed and running
+- Cytoscape 3.11+ installed and running
 - Cytoscape MCP Server app installed (see [User Manual](UserManual.md))
 - MCP enabled Agent such as Claude or Codex installed.
 

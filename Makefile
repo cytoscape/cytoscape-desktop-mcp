@@ -1,8 +1,14 @@
-.PHONY: clean test build lint lint-fix coverage install install-release updateversion build_claude_mcpb \
+.PHONY: clean test integration-test cytoscape-api build lint lint-fix coverage install install-release updateversion build_claude_mcpb \
         check-bridge-version stage-npm-bridge publish-npm-bridge stamp-server-json publish-registry help
 .DEFAULT_GOAL := help
 
 GRADLEW := ./gradlew
+
+# --- Cytoscape 3.11 API ---------------------------------------------------------
+# Built from source until 3.11 is published to the Cytoscape Maven repository.
+CYTOSCAPE_BRANCH ?= develop
+CYTOSCAPE_SRC    := build/cytoscape-src
+MVN_INSTALL      := mvn -B -q -DskipTests -Dmaven.javadoc.skip=true install
 
 # --- MCPB bridge / MCP Registry ------------------------------------------------
 # The bridge is a separate component from the app JAR, released on its own tags
@@ -46,6 +52,8 @@ help:
 	@echo "Targets:"
 	@echo "  clean            run gradle clean"
 	@echo "  test             run tests with gradle test"
+	@echo "  integration-test run the built app JAR inside Karaf and test it over HTTP"
+	@echo "  cytoscape-api    build the Cytoscape 3.11 API into the local Maven repository (needed once)"
 	@echo "  build            build the OSGi bundle JAR"
 	@echo "  lint             check code formatting with Spotless"
 	@echo "  lint-fix         auto-fix Spotless formatting"
@@ -67,6 +75,20 @@ clean:
 
 test:
 	$(GRADLEW) test
+
+# The unit tests have their own target, so this one skips them.
+integration-test:
+	$(GRADLEW) integrationTest -x test
+
+# event-api goes first: the API's own build looks it up in the local repository.
+cytoscape-api:
+	rm -rf $(CYTOSCAPE_SRC)
+	mkdir -p $(CYTOSCAPE_SRC)
+	git clone -q --depth 1 -b $(CYTOSCAPE_BRANCH) https://github.com/cytoscape/cytoscape-parent.git $(CYTOSCAPE_SRC)/parent
+	git clone -q --depth 1 -b $(CYTOSCAPE_BRANCH) https://github.com/cytoscape/cytoscape-api.git $(CYTOSCAPE_SRC)/api
+	cd $(CYTOSCAPE_SRC)/parent && $(MVN_INSTALL)
+	cd $(CYTOSCAPE_SRC)/api/event-api && $(MVN_INSTALL)
+	cd $(CYTOSCAPE_SRC)/api && $(MVN_INSTALL)
 
 lint:
 	$(GRADLEW) spotlessCheck
