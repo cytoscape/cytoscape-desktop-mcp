@@ -1,7 +1,7 @@
 name: Release
 
 # Two components ship from this repo on separate tag namespaces:
-#   vX.Y.Z        -> Cytoscape App JAR  (build-release)
+#   vX.Y.Z        -> Cytoscape App JAR  (build-release, publishes final versions to the NRNB Nexus)
 #   mcpb-vX.Y.Z   -> MCPB bridge        (release-mcpb, publishes npm + MCP Registry)
 #
 # The `release` event supports only `types:` filtering — there is no tag-pattern
@@ -20,6 +20,7 @@ jobs:
     name: Release Cytoscape App JAR
     if: "!startsWith(github.event.release.tag_name, 'mcpb-v')"
     runs-on: ubuntu-latest
+    environment: MVN
     permissions:
       contents: write
 
@@ -82,6 +83,15 @@ jobs:
           "build/libs/cytoscape-mcp-$VERSION.jar" \
           "build/cytoscape-mcp.mcpb" \
           --clobber
+
+    # Release candidates stay on the GitHub release; Nexus gets final versions only.
+    - name: Publish to Nexus
+      if: "!contains(steps.version.outputs.version, '-rc.')"
+      env:
+        REPO_USER: ${{ secrets.REPO_USER }}
+        REPO_PWD: ${{ secrets.REPO_PWD }}
+        VERSION: ${{ steps.version.outputs.version }}
+      run: xvfb-run make publish-app VERSION="$VERSION"
 
   release-mcpb:
     name: Release MCPB bridge

@@ -106,7 +106,7 @@ Two components ship from this repo on separate tag namespaces:
 
 | Component | Tag | Produces |
 |-----------|-----|----------|
-| Cytoscape App (the MCP server) | `vX.Y.Z` | `cytoscape-mcp-<VERSION>.jar`, plus a convenience copy of the `.mcpb` |
+| Cytoscape App (the MCP server) | `vX.Y.Z` | `cytoscape-mcp-<VERSION>.jar`, plus a convenience copy of the `.mcpb`. Final versions are also published to the NRNB Nexus as `edu.ucsd.idekerlab:cytoscape-mcp` |
 | MCPB bridge (`claude-extension/`) | `mcpb-vX.Y.Z` | `cytoscape-mcp.mcpb`, and publishes to npm and the MCP Registry |
 
 The bridge is versioned independently of the app because the bridge is distinctly separate deliverable with separate source tree for it to provide a stdio-to-http transport bridge that some agents may use. See

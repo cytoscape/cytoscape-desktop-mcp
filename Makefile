@@ -1,4 +1,4 @@
-.PHONY: clean test integration-test cytoscape-api build lint lint-fix coverage install install-release updateversion build_claude_mcpb \
+.PHONY: clean test integration-test cytoscape-api build lint lint-fix coverage install install-release publish-app updateversion build_claude_mcpb \
         check-bridge-version stage-npm-bridge publish-npm-bridge stamp-server-json publish-registry help
 .DEFAULT_GOAL := help
 
@@ -76,6 +76,7 @@ help:
 	@echo "  coverage         run tests and generate JaCoCo report (build/reports/jacoco/test/html/index.html)"
 	@echo "  install          install to local Maven repository"
 	@echo "  install-release  build release JAR with VERSION (e.g. make install-release VERSION=1.2.3)"
+	@echo "  publish-app      publish the VERSION app JAR to the NRNB Nexus (run install-release first)"
 	@echo "  updateversion    update project version in build.gradle"
 	@echo "  build_claude_mcpb  package claude-extension/ into build/cytoscape-mcp.mcpb"
 	@echo ""
@@ -125,6 +126,11 @@ install: clean
 install-release:
 	@if [ -z "$(VERSION)" ]; then echo "Error: VERSION is required. Usage: make install-release VERSION=1.2.3"; exit 1; fi
 	$(GRADLEW) clean jar -PreleaseVersion=$(VERSION)
+
+# Skips the unit tests, which install-release already ran on this JAR.
+publish-app:
+	@if [ -z "$(VERSION)" ]; then echo "Error: VERSION is required. Usage: make publish-app VERSION=1.2.3"; exit 1; fi
+	$(GRADLEW) publish -x test -PreleaseVersion=$(VERSION)
 
 updateversion:
 	@echo "Edit the 'version' property in build.gradle directly."
