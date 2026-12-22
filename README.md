@@ -37,7 +37,7 @@ AI Agent──► HTTP──► http://localhost:{rest.port}/mcp ──► Cytos
 
 ## Requirements
 
-* [Cytoscape][cytoscape] 3.10 or above
+* [Cytoscape][cytoscape] 3.11 or above (for Cytoscape 3.10, use version 1.0.3 of this app)
 * Internet connection (for loading networks from [NDEx][ndex])
 * An MCP-compatible AI client that also supports the Streamable HTTP transport(not SSE which is [deprecated as of 02/2025](https://auth0.com/blog/mcp-streamable-http/)) (e.g. Claude Desktop)
 
@@ -81,13 +81,15 @@ See [docs/AgentConfiguration.md](docs/AgentConfiguration.md) for step-by-step se
 If you want to build the app jar directly from source instead of using release jars.
 
 Requirements:
-* [Java][java] 17 with JDK
+* [Java][java] 25 with JDK
+* [Maven](https://maven.apache.org/) 3, to build the Cytoscape 3.11 API
 * [Git][git]
 * [Make][make]
 
 ```bash
 git clone https://github.com/cytoscape/cytoscape-desktop-mcp
 cd cytoscape-desktop-mcp
+make cytoscape-api   # once: builds the Cytoscape 3.11 API into your local Maven repository
 make install
 ```
 

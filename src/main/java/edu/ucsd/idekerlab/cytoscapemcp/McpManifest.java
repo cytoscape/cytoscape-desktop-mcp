@@ -34,11 +34,10 @@ public final class McpManifest {
         // Build the server with null Cytoscape services — safe because toSpec() only
         // reads static schema constants; the service references are only used inside
         // handler lambdas that execute during actual tool invocations.
-        McpTransportProvider transport = new McpTransportProvider();
         ObjectMapper mapper = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
         McpSyncServer server =
                 McpServerFactory.create(
-                        transport,
+                        McpServletTransport.create(),
                         mapper,
                         "standalone",
                         /* cyProperties= */ null,

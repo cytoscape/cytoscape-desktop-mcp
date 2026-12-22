@@ -495,6 +495,33 @@ public class CommandGatewayInvokeToolTest {
     }
 
     @Test
+    public void invoke_commandListsNoArguments_inputsReachTheCommand() throws Exception {
+        when(availableCommands.getArguments("network", "select")).thenReturn(List.of());
+        CommandInvokeValidator realValidator = new CommandInvokeValidator(availableCommands);
+        when(invokeValidator.validate(anyString(), anyString(), anyMap()))
+                .thenAnswer(
+                        inv ->
+                                realValidator.validate(
+                                        inv.getArgument(0),
+                                        inv.getArgument(1),
+                                        inv.getArgument(2)));
+
+        transport.send(INIT_REQUEST);
+        transport.send(INITIALIZED_NOTIFICATION);
+        transport.send(invokeCall("network select", "{\"query\":\"ERG1,ERG2\",\"limit\":0}"));
+        transport.await();
+
+        assertTrue(lastResponse().at("/result/structuredContent/success").asBoolean());
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
+        verify(commandExecutorTaskFactory)
+                .createTaskIterator(
+                        eq("network"), eq("select"), captor.capture(), any(TaskObserver.class));
+        assertEquals(Map.of("query", "ERG1,ERG2", "limit", "0"), captor.getValue());
+    }
+
+    @Test
     public void invoke_validatorFailure_returnsErrorWithParamAndReason() throws Exception {
         when(invokeValidator.validate(anyString(), anyString(), anyMap()))
                 .thenReturn(

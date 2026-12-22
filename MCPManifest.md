@@ -2420,7 +2420,7 @@ Example 3 — Get parameter details for a table export command:
 
 **Title:** Invoke Desktop Command
 
-**Description:** Execute a registered Cytoscape Desktop command by name with a JSON input parameter set and return the command's response. Use this tool only after retrieving the command's full schema from the command retrieval tool to ensure parameters are correct. The tool validates the supplied input parameters against the command's schema: required parameters must be present, unknown parameter names are rejected — all before the command is sent to the desktop. On validation failure, success is false and the failure field lists the specific problems.
+**Description:** Execute a registered Cytoscape Desktop command by name with a JSON input parameter set and return the command's response. Use this tool only after retrieving the command's full schema from the command retrieval tool to ensure parameters are correct. The tool validates the supplied input parameters against the command's schema: required parameters must be present, unknown parameter names are rejected — all before the command is sent to the desktop. When the schema lists zero parameters, the supplied parameters are sent to the desktop unchecked, and the desktop ignores names it does not recognize. On validation failure, success is false and the failure field lists the specific problems.
 
 WHEN TO USE: This is the execution step after search and schema retrieval. Do not guess at parameter names or values — always retrieve the command's schema first. For commands that modify desktop state (layout, selection, style changes, imports) be aware that execution is immediate and irreversible unless the desktop provides an undo mechanism.
 
@@ -2458,7 +2458,7 @@ Example 4 — Close a named network:
     },
     "inputParams" : {
       "type" : "object",
-      "description" : "Required. JSON object of input parameter key-value pairs for the command being invoked. The valid keys and their expected value types for a given command are defined by that command's input schema — obtain the command's full schema via the schema retrieval functionality available in this server before composing this object. Unknown parameter names are rejected.\n\nExample: {}, {\"network\": \"current\"}, {\"filePath\": \"/data/net.sif\", \"firstRowAsColumnNames\": true}."
+      "description" : "Required. JSON object of input parameter key-value pairs for the command being invoked. The valid keys and their expected value types for a given command are defined by that command's input schema — obtain the command's full schema via the schema retrieval functionality available in this server before composing this object. Unknown parameter names are rejected when the schema lists any parameters.\n\nExample: {}, {\"network\": \"current\"}, {\"filePath\": \"/data/net.sif\", \"firstRowAsColumnNames\": true}."
     }
   },
   "required" : [ "commandKey", "inputParams", "retrievedDesktopCommandSchema" ]

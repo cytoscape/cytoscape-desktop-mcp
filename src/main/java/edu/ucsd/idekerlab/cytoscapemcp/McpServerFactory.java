@@ -62,6 +62,7 @@ import io.modelcontextprotocol.json.schema.jackson2.DefaultJsonSchemaValidator;
 import io.modelcontextprotocol.server.McpServer;
 import io.modelcontextprotocol.server.McpSyncServer;
 import io.modelcontextprotocol.spec.McpSchema.ServerCapabilities;
+import io.modelcontextprotocol.spec.McpStreamableServerTransportProvider;
 
 /**
  * Static factory that creates and fully registers an {@link McpSyncServer} instance.
@@ -108,7 +109,7 @@ public final class McpServerFactory {
      * @param tableManager Cytoscape table manager for registering tables (nullable)
      */
     public static McpSyncServer create(
-            McpTransportProvider transportProvider,
+            McpStreamableServerTransportProvider transportProvider,
             ObjectMapper objectMapper,
             String serverVersion,
             CyProperty<Properties> cyProperties,

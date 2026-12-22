@@ -17,7 +17,7 @@ plugins {
     id 'java'
     id 'biz.aQute.bnd.builder'
     id 'maven-publish'
-    id 'com.diffplug.spotless' version '6.25.0'
+    id 'com.diffplug.spotless' version '8.12.0'
     id 'jacoco'
 }
 
@@ -25,8 +25,8 @@ group = 'edu.ucsd.idekerlab'
 version = project.findProperty('releaseVersion') ?: '1.0.0-SNAPSHOT'
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -34,24 +34,45 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 repositories {
+    // The 3.11 API is built from source by `make cytoscape-api` until it is published.
+    mavenLocal {
+        content { includeGroup 'org.cytoscape' }
+    }
     mavenCentral()
     maven { url = 'https://nrnb-nexus.ucsd.edu/repository/cytoscape_releases/' }
     maven { url = 'https://nrnb-nexus.ucsd.edu/repository/cytoscape_thirdparty/' }
     maven { url = 'https://nrnb-nexus.ucsd.edu/repository/cytoscape_snapshots/' }
 }
 
-def cytoscapeVersion = '3.10.0'
+def cytoscapeVersion = '3.11.0-SNAPSHOT'
+def karafVersion = '4.5.0'
+def paxExamVersion = '4.14.0'
 
 // 'embed' — deps that must be physically bundled inside the OSGi JAR because
 // Cytoscape's OSGi runtime does not provide them.
 configurations {
     embed
     implementation.extendsFrom embed
+
+    // What the container tests install: the Karaf archive, and the bundles beside the app.
+    karafArchive { transitive = false }
+    containerBundles { transitive = false }
+}
+
+sourceSets {
+    // Stands in for the Cytoscape desktop inside the test container.
+    desktopStandIn
+    // Tests that drive the built app jar inside that container.
+    integrationTest {
+        compileClasspath += sourceSets.test.output
+        runtimeClasspath += sourceSets.test.output
+    }
 }
 
 dependencies {
     // === Cytoscape / OSGi APIs — provided by the OSGi runtime, NOT embedded ===
     compileOnly "org.cytoscape:model-api:${cytoscapeVersion}"
+    compileOnly "org.cytoscape:event-api:${cytoscapeVersion}"
     compileOnly "org.cytoscape:core-task-api:${cytoscapeVersion}"
     compileOnly "org.cytoscape:service-api:${cytoscapeVersion}"
     compileOnly "org.cytoscape:property-api:${cytoscapeVersion}"
@@ -74,8 +95,9 @@ dependencies {
     embed "io.modelcontextprotocol.sdk:mcp-core"
     embed "io.modelcontextprotocol.sdk:mcp-json-jackson2"
 
-    // === JAX-RS API — provided by CyREST's Jersey runtime, NOT embedded ===
-    compileOnly "javax.ws.rs:javax.ws.rs-api:2.0"
+    // === Jakarta REST and Servlet APIs — provided by CyREST and Pax Web, NOT embedded ===
+    compileOnly "jakarta.ws.rs:jakarta.ws.rs-api:3.1.0"
+    compileOnly "jakarta.servlet:jakarta.servlet-api:6.0.0"
 
     // === Jackson — JSON serialization required by MCP SDK ===
     embed "com.fasterxml.jackson.core:jackson-databind:2.17.2"
@@ -100,9 +122,10 @@ dependencies {
 
     // === Test ===
     testImplementation "junit:junit:4.13.2"
-    testImplementation "org.mockito:mockito-core:4.11.0"
+    testImplementation "org.mockito:mockito-core:5.25.0"
     testImplementation "org.slf4j:slf4j-simple:1.7.36"
     testImplementation "org.cytoscape:model-api:${cytoscapeVersion}"
+    testImplementation "org.cytoscape:event-api:${cytoscapeVersion}"
     testImplementation "org.cytoscape:core-task-api:${cytoscapeVersion}"
     testImplementation "org.cytoscape:service-api:${cytoscapeVersion}"
     testImplementation "org.cytoscape:property-api:${cytoscapeVersion}"
@@ -118,14 +141,52 @@ dependencies {
     testImplementation "org.cytoscape:command-executor-api:${cytoscapeVersion}"
     testImplementation "org.osgi:org.osgi.core:6.0.0"
     testImplementation "org.osgi:org.osgi.compendium:5.0.0"
-    testImplementation "javax.ws.rs:javax.ws.rs-api:2.0"
-    // Jersey common provides RuntimeDelegateImpl needed to build javax.ws.rs.core.Response in tests
-    testImplementation "org.glassfish.jersey.core:jersey-common:2.23"
+    testImplementation "jakarta.ws.rs:jakarta.ws.rs-api:3.1.0"
+    // Jersey common provides RuntimeDelegateImpl needed to build jakarta.ws.rs.core.Response
+    testImplementation "org.glassfish.jersey.core:jersey-common:3.1.10"
+    // Serves the MCP servlet over real HTTP in unit tests
+    testImplementation "org.eclipse.jetty.ee10:jetty-ee10-servlet:12.1.14"
     testImplementation 'org.apache.poi:poi:5.2.5'
     testImplementation 'org.apache.poi:poi-ooxml:5.2.5'
     testImplementation 'org.apache.lucene:lucene-core:9.11.1'
     testImplementation 'org.apache.lucene:lucene-queryparser:9.11.1'
     testImplementation 'org.apache.lucene:lucene-analysis-common:9.11.1'
+
+    // === Container tests — Karaf with the REST bundles of Cytoscape's cytoscape-rest feature ===
+    karafArchive "org.apache.karaf:apache-karaf:${karafVersion}@tar.gz"
+    containerBundles "org.cytoscape:api-bundle:${cytoscapeVersion}"
+    [
+        'jakarta.annotation:jakarta.annotation-api:2.1.1',
+        'jakarta.ws.rs:jakarta.ws.rs-api:3.1.0',
+        'jakarta.inject:jakarta.inject-api:2.0.1',
+        'jakarta.validation:jakarta.validation-api:3.0.2',
+        'org.glassfish.hk2:osgi-resource-locator:1.0.3',
+        'org.glassfish.hk2.external:aopalliance-repackaged:3.0.6',
+        'org.javassist:javassist:3.30.2-GA',
+        'org.glassfish.hk2:hk2-utils:3.0.6',
+        'org.glassfish.hk2:hk2-api:3.0.6',
+        'org.glassfish.hk2:hk2-locator:3.0.6',
+        'org.glassfish.jersey.core:jersey-common:3.1.10',
+        'org.glassfish.jersey.core:jersey-client:3.1.10',
+        'org.glassfish.jersey.core:jersey-server:3.1.10',
+        'org.glassfish.jersey.inject:jersey-hk2:3.1.10',
+        'org.glassfish.jersey.containers:jersey-container-servlet-core:3.1.10',
+        'org.glassfish.jersey.containers:jersey-container-servlet:3.1.10'
+    ].each { containerBundles it }
+
+    desktopStandInCompileOnly "org.cytoscape:api-bundle:${cytoscapeVersion}"
+    desktopStandInCompileOnly 'javax.help:javahelp:2.0.05'
+    desktopStandInCompileOnly 'org.osgi:org.osgi.core:6.0.0'
+    desktopStandInCompileOnly 'org.osgi:org.osgi.compendium:5.0.0'
+    desktopStandInCompileOnly 'jakarta.servlet:jakarta.servlet-api:6.0.0'
+    desktopStandInCompileOnly 'org.glassfish.jersey.containers:jersey-container-servlet-core:3.1.10'
+
+    integrationTestImplementation 'junit:junit:4.13.2'
+    integrationTestImplementation "org.ops4j.pax.exam:pax-exam:${paxExamVersion}"
+    integrationTestImplementation "org.ops4j.pax.exam:pax-exam-spi:${paxExamVersion}"
+    integrationTestImplementation "org.ops4j.pax.exam:pax-exam-container-karaf:${paxExamVersion}"
+    integrationTestRuntimeOnly 'org.osgi:org.osgi.core:6.0.0'
+    integrationTestRuntimeOnly 'org.slf4j:slf4j-simple:1.7.36'
 }
 
 // Run spotlessCheck before every compile so formatting violations are caught
@@ -152,7 +213,7 @@ jar {
         configurations.embed.collect { it.isDirectory() ? it : zipTree(it) }
     }) {
         // Exclude multi-release class files and their OSGI-INF manifests —
-        // Felix in Cytoscape 3.10.x can't handle them and fails to resolve
+        // Felix in Cytoscape 3.10.x couldn't handle them and failed to resolve
         // the bundle. The base classes work fine on all supported JDK versions.
         exclude 'META-INF/versions/**'
         // Exclude embedded JARs' manifests and code-signing files
@@ -178,20 +239,20 @@ jar {
             Bundle-Activator: edu.ucsd.idekerlab.cytoscapemcp.CyActivator
             Bundle-Name: Cytoscape MCP Server
             Bundle-Description: MCP server for Cytoscape Desktop — enables AI clients to control Cytoscape via the Model Context Protocol
-            Cytoscape-App-Dependencies: cyREST;3.5.0
+            Cytoscape-App-Dependencies: cyREST;4.0.0
 
             # BND scans bytecode, expands * into every external package reference,
             # and marks each with resolution:=optional.
             Import-Package: *;resolution:=optional
 
             # No Export-Package — identical to diffusion and cy-ndex-2 which export nothing.
-            # publisher-5.3 discovers @Path resources via OSGi service instances, not package imports.
+            # CyREST discovers @Path resources via OSGi service instances, not package imports.
             Private-Package: edu.ucsd.idekerlab.cytoscapemcp,edu.ucsd.idekerlab.cytoscapemcp.tools,edu.ucsd.idekerlab.cytoscapemcp.ui,edu.ucsd.idekerlab.cytoscapemcp.gateway
             Embed-Dependency: *;scope=!provided|test;groupId=!org.cytoscape
             Embed-Transitive: true
 
-            # Match open-cyweb: declare Java 17 compatibility for Cytoscape 3.10.x
-            Require-Capability: osgi.ee;filter:="(&(osgi.ee=JavaSE)(version=17))"
+            # Cytoscape 3.11 is compiled for, and runs on, Java 25
+            Require-Capability: osgi.ee;filter:="(&(osgi.ee=JavaSE)(version=25))"
         '''
     }
 }
@@ -258,12 +319,59 @@ test {
     finalizedBy jacocoTestReport
 }
 
+// === Container tests =======================================================
+// Pax Exam starts a real Karaf, installs the built app jar beside a stand-in for the desktop, and
+// the tests talk to it over HTTP. Logs stay in build/karaf/<id>/data/log/karaf.log.
+tasks.register('desktopStandInBundle', aQute.bnd.gradle.Bundle) {
+    archiveClassifier = 'desktop-stand-in'
+    destinationDirectory = layout.buildDirectory.dir('container')
+    from sourceSets.desktopStandIn.output
+    bundle {
+        classpath = sourceSets.desktopStandIn.compileClasspath
+        bnd '''\
+            Bundle-SymbolicName: edu.ucsd.idekerlab.cytoscapemcp.desktop-stand-in
+            Bundle-Activator: edu.ucsd.idekerlab.cytoscapemcp.container.StandInActivator
+            Private-Package: edu.ucsd.idekerlab.cytoscapemcp.container
+            # The desktop provides JavaHelp, which the Cytoscape API imports.
+            Export-Package: javax.help.*
+            Import-Package: !javax.help.*,*;resolution:=optional
+        '''
+    }
+}
+
+tasks.register('integrationTest', Test) {
+    description = 'Runs the built app jar inside Karaf.'
+    group = 'verification'
+    dependsOn 'jar', 'desktopStandInBundle'
+    testClassesDirs = sourceSets.integrationTest.output.classesDirs
+    classpath = sourceSets.integrationTest.runtimeClasspath
+    outputs.upToDateWhen { false }
+    def work = layout.buildDirectory.dir('karaf').get().asFile
+    def libraries = configurations.containerBundles
+    def apps = files(jar, desktopStandInBundle)
+    def archive = configurations.karafArchive
+    inputs.files(libraries, apps, archive)
+    doFirst {
+        delete work
+        work.mkdirs()
+        systemProperty 'container.work', work.path
+        systemProperty 'container.karaf', archive.singleFile.path
+        systemProperty 'container.karaf.version', karafVersion
+        systemProperty 'container.libraries', libraries.asPath
+        systemProperty 'container.apps', apps.asPath
+    }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+    }
+}
+
 // === Spotless — mirrors open-cyweb pom.xml configuration ==================
 // google-java-format AOSP style, same import order, removes unused imports.
 // Run 'spotlessApply' to auto-fix; 'spotlessCheck' (part of 'check') to verify.
 spotless {
     java {
-        googleJavaFormat('1.17.0').aosp()
+        googleJavaFormat('1.30.0').aosp()
         importOrder('java', 'javax', 'org', 'com', 'edu.ucsd', 'org.cytoscape', '\\#')
         removeUnusedImports()
     }
@@ -272,7 +380,7 @@ spotless {
 // === JaCoCo coverage reporting =============================================
 // Reports generated in build/reports/jacoco/test/ after each test run.
 jacoco {
-    toolVersion = '0.8.11'
+    toolVersion = '0.8.16'
 }
 
 jacocoTestReport {
