@@ -11,6 +11,8 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import org.cytoscape.command.AvailableCommands;
+import org.cytoscape.work.util.BoundedDouble;
+import org.cytoscape.work.util.BoundedInteger;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -361,6 +363,63 @@ public class CommandInvokeValidatorTest {
         CommandInvokeValidator.Result.Ok ok =
                 assertOk(validator.validate(NS, CMD, Map.of("items", listVal)));
         assertEquals(listVal, ok.coercedParams().get("items"));
+    }
+
+    @Test
+    public void boundedInteger_numberValue_sentAsText() {
+        stubSingleArg("limit", false, BoundedInteger.class);
+        CommandInvokeValidator.Result.Ok ok =
+                assertOk(validator.validate(NS, CMD, Map.of("limit", 0)));
+        assertEquals("0", ok.coercedParams().get("limit"));
+    }
+
+    @Test
+    public void boundedDouble_numberValue_sentAsText() {
+        stubSingleArg("cutoff", false, BoundedDouble.class);
+        CommandInvokeValidator.Result.Ok ok =
+                assertOk(validator.validate(NS, CMD, Map.of("cutoff", 0.7)));
+        assertEquals("0.7", ok.coercedParams().get("cutoff"));
+    }
+
+    @Test
+    public void complexType_booleanValue_sentAsText() {
+        stubSingleArg("choice", false, List.class);
+        CommandInvokeValidator.Result.Ok ok =
+                assertOk(validator.validate(NS, CMD, Map.of("choice", true)));
+        assertEquals("true", ok.coercedParams().get("choice"));
+    }
+
+    // -- Command that lists zero arguments ------------------------------------
+
+    @Test
+    public void noListedArgs_textValue_passedThroughUnchanged() {
+        CommandInvokeValidator.Result.Ok ok =
+                assertOk(validator.validate(NS, CMD, Map.of("query", "ERG1,ERG2")));
+        assertEquals(Map.of("query", "ERG1,ERG2"), ok.coercedParams());
+    }
+
+    @Test
+    public void noListedArgs_numberAndBooleanValues_sentAsText() {
+        CommandInvokeValidator.Result.Ok ok =
+                assertOk(
+                        validator.validate(
+                                NS, CMD, Map.of("limit", 0, "cutoff", 0.7, "verbose", true)));
+        assertEquals(Map.of("limit", "0", "cutoff", "0.7", "verbose", "true"), ok.coercedParams());
+    }
+
+    @Test
+    public void noListedArgs_listAndNullValues_passedThroughUnchanged() {
+        Map<String, Object> params = new java.util.HashMap<>();
+        params.put("items", List.of("a", "b"));
+        params.put("nothing", null);
+        CommandInvokeValidator.Result.Ok ok = assertOk(validator.validate(NS, CMD, params));
+        assertEquals(params, ok.coercedParams());
+    }
+
+    @Test
+    public void noListedArgs_emptyInput_returnsEmptyParams() {
+        CommandInvokeValidator.Result.Ok ok = assertOk(validator.validate(NS, CMD, Map.of()));
+        assertTrue(ok.coercedParams().isEmpty());
     }
 
     // -- Multi-param happy path -----------------------------------------------

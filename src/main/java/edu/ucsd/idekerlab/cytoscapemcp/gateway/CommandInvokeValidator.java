@@ -14,6 +14,10 @@ import org.cytoscape.command.AvailableCommands;
  * Pre-invocation input validator for Cytoscape commands. Checks required parameter presence,
  * rejects unknown parameter names, and coerces typed values before any invocation attempt. Returns
  * a per-parameter {@link Result.Failure} on the first problem found.
+ *
+ * <p>A command that lists zero arguments accepts every parameter, as CyREST does. Cytoscape lists
+ * zero arguments for a command whose task threw while its arguments were being read, and keeps that
+ * answer until it restarts.
  */
 public class CommandInvokeValidator {
 
@@ -51,6 +55,9 @@ public class CommandInvokeValidator {
 
     public Result validate(String namespace, String commandName, Map<String, Object> inputParams) {
         List<String> argNames = availableCommands.getArguments(namespace, commandName);
+        if (argNames.isEmpty()) {
+            return new Result.Ok(passThrough(inputParams));
+        }
         Set<String> knownArgs = new LinkedHashSet<>(argNames);
 
         // Step 1: required param presence (in argNames order, fail-fast on first missing)
@@ -96,6 +103,17 @@ public class CommandInvokeValidator {
         return new Result.Ok(Collections.unmodifiableMap(coercedParams));
     }
 
+    private static Map<String, Object> passThrough(Map<String, Object> inputParams) {
+        Map<String, Object> params = new LinkedHashMap<>();
+        inputParams.forEach((name, value) -> params.put(name, scalarToText(value)));
+        return Collections.unmodifiableMap(params);
+    }
+
+    /** Cytoscape parses text into every argument type, and sets any other value as it is. */
+    private static Object scalarToText(Object value) {
+        return value instanceof Number || value instanceof Boolean ? value.toString() : value;
+    }
+
     private CoercionOutcome coerce(Object value, Class<?> expectedType) {
         if (value == null) return CoercionOutcome.success(null);
         String category = CommandETLService.mapArgType(expectedType);
@@ -108,12 +126,12 @@ public class CommandInvokeValidator {
     }
 
     private CoercionOutcome coerceToString(Object value, Class<?> expectedType) {
-        // Only stringify when the param explicitly declares String — complex Cytoscape types
-        // (e.g. CyNetwork, List) also fall here via mapArgType() and must pass through as-is.
-        if (expectedType == String.class && !(value instanceof String)) {
+        // Complex Cytoscape types (e.g. CyNetwork, BoundedInteger) also fall here via mapArgType().
+        // Their numbers and booleans go as text, and lists and objects pass through as they are.
+        if (expectedType == String.class) {
             return CoercionOutcome.success(value.toString());
         }
-        return CoercionOutcome.success(value);
+        return CoercionOutcome.success(scalarToText(value));
     }
 
     private CoercionOutcome coerceToInteger(Object value, Class<?> expectedType) {

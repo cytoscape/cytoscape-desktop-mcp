@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Ported to Cytoscape 3.11, which this version requires. The app now builds with Java 25 against Jakarta REST and Jakarta Servlet. The last version for Cytoscape 3.10 is 1.0.3. [issues/25](https://github.com/cytoscape/cytoscape-desktop-mcp/issues/25)
 - The `/mcp` endpoint is now served by the MCP SDK's own servlet, which replaces a copy of the SDK's code.
 - Added `GET /mcp`, which opens an event stream for server notifications as the MCP standard describes. Earlier versions refused it.
+- Fixed `command_gateway_invoke` rejecting every parameter of a command that lists none, such as `string protein query` right after stringApp is installed. The parameters now go to the command, as they do through CyREST. [pull/26](https://github.com/cytoscape/cytoscape-desktop-mcp/pull/26)
+- Fixed `command_gateway_invoke` failing when a parameter with a minimum and maximum, such as the `limit` of `string protein query`, was sent as a number.
 
 ## [1.0.3] - 2026-08-31
 

@@ -35,8 +35,8 @@ import io.modelcontextprotocol.spec.McpSchema.Tool;
 
 /**
  * MCP tool that validates and executes a registered Cytoscape Desktop command. Validates required
- * parameters and rejects unknown parameter names before invoking. Execution is synchronous and
- * blocks until the command completes.
+ * parameters and rejects unknown parameter names before invoking. A command whose schema lists zero
+ * parameters accepts every name. Execution is synchronous and blocks until the command completes.
  *
  * <p><strong>Warning:</strong> This tool is state-mutating. Desktop networks, views, tables, and
  * styles may change as a result of invocation.
@@ -55,7 +55,9 @@ public class CommandGatewayInvokeTool {
                     + " ensure parameters are correct. The tool validates the supplied input"
                     + " parameters against the command's schema: required parameters must be"
                     + " present, unknown parameter names are rejected — all before the command is"
-                    + " sent to the desktop. On validation failure, success is false and the"
+                    + " sent to the desktop. When the schema lists zero parameters, the supplied"
+                    + " parameters are sent to the desktop unchecked, and the desktop ignores"
+                    + " names it does not recognize. On validation failure, success is false and the"
                     + " failure field lists the specific problems.\n\n"
                     + "WHEN TO USE: This is the execution step after search and schema retrieval."
                     + " Do not guess at parameter names or values — always retrieve the command's"
@@ -106,7 +108,8 @@ public class CommandGatewayInvokeTool {
                                                     + " command's full schema via the schema"
                                                     + " retrieval functionality available in this"
                                                     + " server before composing this object."
-                                                    + " Unknown parameter names are rejected."
+                                                    + " Unknown parameter names are rejected when"
+                                                    + " the schema lists any parameters."
                                                     + "\n\nExample: {}, {\"network\":"
                                                     + " \"current\"},"
                                                     + " {\"filePath\": \"/data/net.sif\","
