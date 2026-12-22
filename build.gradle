@@ -72,6 +72,7 @@ sourceSets {
 dependencies {
     // === Cytoscape / OSGi APIs — provided by the OSGi runtime, NOT embedded ===
     compileOnly "org.cytoscape:model-api:${cytoscapeVersion}"
+    compileOnly "org.cytoscape:event-api:${cytoscapeVersion}"
     compileOnly "org.cytoscape:core-task-api:${cytoscapeVersion}"
     compileOnly "org.cytoscape:service-api:${cytoscapeVersion}"
     compileOnly "org.cytoscape:property-api:${cytoscapeVersion}"
@@ -124,6 +125,7 @@ dependencies {
     testImplementation "org.mockito:mockito-core:5.25.0"
     testImplementation "org.slf4j:slf4j-simple:1.7.36"
     testImplementation "org.cytoscape:model-api:${cytoscapeVersion}"
+    testImplementation "org.cytoscape:event-api:${cytoscapeVersion}"
     testImplementation "org.cytoscape:core-task-api:${cytoscapeVersion}"
     testImplementation "org.cytoscape:service-api:${cytoscapeVersion}"
     testImplementation "org.cytoscape:property-api:${cytoscapeVersion}"

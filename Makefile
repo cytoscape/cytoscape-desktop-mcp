@@ -6,9 +6,25 @@ GRADLEW := ./gradlew
 
 # --- Cytoscape 3.11 API ---------------------------------------------------------
 # Built from source until 3.11 is published to the Cytoscape Maven repository.
-CYTOSCAPE_BRANCH ?= develop
-CYTOSCAPE_SRC    := build/cytoscape-src
-MVN_INSTALL      := mvn -B -q -DskipTests -Dmaven.javadoc.skip=true install
+#
+# Pinned to commits of each `develop` branch, because CI and the release job run these builds.
+# To bump: copy the newest commit of each branch, then run both test suites.
+# To try a branch locally: make cytoscape-api CYTOSCAPE_BRANCH=develop
+CYTOSCAPE_PARENT_COMMIT := 603c8d7ff1f93bce5add908909dea88766470eda
+CYTOSCAPE_API_COMMIT    := ee34605ff49807efb1fd88beac1177e103c03dcc
+CYTOSCAPE_BRANCH        ?=
+CYTOSCAPE_SRC           := build/cytoscape-src
+
+# $(call checkout,repository,commit,folder)
+checkout = git init -q $(3) && \
+	git -C $(3) fetch -q --depth 1 https://github.com/cytoscape/$(1).git $(or $(CYTOSCAPE_BRANCH),$(2)) && \
+	git -C $(3) checkout -q FETCH_HEAD
+
+# $(call maven_install,folder) — tries three times, so one failed download does not end the build.
+maven_install = cd $(1) && for attempt in 1 2 3; do \
+	mvn -B -q -DskipTests -Dmaven.javadoc.skip=true install && exit 0; \
+	echo "Maven attempt $$attempt of 3 failed in $(1)"; sleep 5; \
+	done; exit 1
 
 # --- MCPB bridge / MCP Registry ------------------------------------------------
 # The bridge is a separate component from the app JAR, released on its own tags
@@ -77,18 +93,19 @@ test:
 	$(GRADLEW) test
 
 # The unit tests have their own target, so this one skips them.
+# VERSION is optional and tests the release JAR of that version.
 integration-test:
-	$(GRADLEW) integrationTest -x test
+	$(GRADLEW) integrationTest -x test $(if $(VERSION),-PreleaseVersion=$(VERSION))
 
 # event-api goes first: the API's own build looks it up in the local repository.
 cytoscape-api:
 	rm -rf $(CYTOSCAPE_SRC)
 	mkdir -p $(CYTOSCAPE_SRC)
-	git clone -q --depth 1 -b $(CYTOSCAPE_BRANCH) https://github.com/cytoscape/cytoscape-parent.git $(CYTOSCAPE_SRC)/parent
-	git clone -q --depth 1 -b $(CYTOSCAPE_BRANCH) https://github.com/cytoscape/cytoscape-api.git $(CYTOSCAPE_SRC)/api
-	cd $(CYTOSCAPE_SRC)/parent && $(MVN_INSTALL)
-	cd $(CYTOSCAPE_SRC)/api/event-api && $(MVN_INSTALL)
-	cd $(CYTOSCAPE_SRC)/api && $(MVN_INSTALL)
+	$(call checkout,cytoscape-parent,$(CYTOSCAPE_PARENT_COMMIT),$(CYTOSCAPE_SRC)/parent)
+	$(call checkout,cytoscape-api,$(CYTOSCAPE_API_COMMIT),$(CYTOSCAPE_SRC)/api)
+	$(call maven_install,$(CYTOSCAPE_SRC)/parent)
+	$(call maven_install,$(CYTOSCAPE_SRC)/api/event-api)
+	$(call maven_install,$(CYTOSCAPE_SRC)/api)
 
 lint:
 	$(GRADLEW) spotlessCheck

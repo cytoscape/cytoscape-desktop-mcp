@@ -8,6 +8,9 @@ on:
     branches:
       - main  # Run on PR updates targeting main
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -15,6 +18,8 @@ jobs:
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
+      with:
+        persist-credentials: false
 
     - name: Set up JDK 25
       uses: actions/setup-java@v4
@@ -25,6 +30,13 @@ jobs:
 
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
+
+    - name: Cache Maven downloads
+      uses: actions/cache@v4
+      with:
+        path: ~/.m2/repository
+        key: maven-${{ runner.os }}-${{ hashFiles('Makefile') }}
+        restore-keys: maven-${{ runner.os }}-
 
     - name: Build the Cytoscape 3.11 API
       run: make cytoscape-api
@@ -42,3 +54,7 @@ jobs:
         name: karaf-logs
         path: build/karaf/*/data/log/
         if-no-files-found: ignore
+
+    # The cache is saved after the last step. It holds downloads only, so each run builds the API.
+    - name: Leave the built API out of the cache
+      run: rm -rf ~/.m2/repository/org/cytoscape

@@ -26,11 +26,13 @@ final class McpServletPublisher {
     private static final String FILTER = "osgi.http.whiteboard.filter.";
 
     private final BundleContext bundleContext;
+    private final Filter filter;
     private ServiceRegistration<Filter> filterRegistration;
     private ServiceRegistration<Servlet> servletRegistration;
 
-    McpServletPublisher(BundleContext bundleContext) {
+    McpServletPublisher(BundleContext bundleContext, Filter filter) {
         this.bundleContext = bundleContext;
+        this.filter = filter;
     }
 
     synchronized void publish(Servlet servlet) {
@@ -38,8 +40,7 @@ final class McpServletPublisher {
         filterProps.put(FILTER + "name", "cytoscape-mcp-filter");
         filterProps.put(FILTER + "pattern", McpServletTransport.ENDPOINT);
         filterProps.put(FILTER + "asyncSupported", "true");
-        filterRegistration =
-                bundleContext.registerService(Filter.class, new McpServletFilter(), filterProps);
+        filterRegistration = bundleContext.registerService(Filter.class, filter, filterProps);
 
         Dictionary<String, Object> servletProps = new Hashtable<>();
         servletProps.put(SERVLET + "name", "cytoscape-mcp");

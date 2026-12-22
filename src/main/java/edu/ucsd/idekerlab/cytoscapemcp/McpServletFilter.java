@@ -6,6 +6,8 @@ import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
 
+import org.cytoscape.event.CyEventHelper;
+
 import io.modelcontextprotocol.spec.HttpHeaders;
 import jakarta.servlet.AsyncContext;
 import jakarta.servlet.Filter;
@@ -22,6 +24,9 @@ import jakarta.servlet.http.HttpServletResponseWrapper;
  * Adapts the MCP SDK servlet to what clients of this app rely on.
  *
  * <ul>
+ *   <li><b>Pending events.</b> The desktop delivers some model events in batches on a timer. CyREST
+ *       delivers them before each REST request, so that a call sees the result of the one before
+ *       it. Requests to the servlet bypass that Jersey filter.
  *   <li><b>Cross-origin headers.</b> CyREST adds these in a Jersey filter, which requests to the
  *       servlet bypass.
  *   <li><b>Reconnecting.</b> A client that reconnects sends {@code Last-Event-ID} to ask for missed
@@ -35,11 +40,19 @@ import jakarta.servlet.http.HttpServletResponseWrapper;
  */
 final class McpServletFilter implements Filter {
 
+    private final CyEventHelper eventHelper;
+
+    McpServletFilter(CyEventHelper eventHelper) {
+        this.eventHelper = eventHelper;
+    }
+
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
         HttpServletRequest httpRequest = (HttpServletRequest) request;
         HttpServletResponse httpResponse = (HttpServletResponse) response;
+
+        eventHelper.flushPayloadEvents();
 
         // Same values as CyREST's CORSFilter.
         httpResponse.setHeader("Access-Control-Allow-Origin", "*");

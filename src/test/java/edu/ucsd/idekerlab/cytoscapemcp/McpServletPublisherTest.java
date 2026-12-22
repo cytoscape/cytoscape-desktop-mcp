@@ -17,7 +17,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isA;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.times;
@@ -31,6 +31,7 @@ public class McpServletPublisherTest {
 
     @Mock private BundleContext bundleContext;
     @Mock private Servlet servlet;
+    @Mock private Filter filter;
     @Mock private ServiceRegistration<Servlet> servletRegistration;
     @Mock private ServiceRegistration<Filter> filterRegistration;
     @Captor private ArgumentCaptor<Dictionary<String, Object>> servletProps;
@@ -44,10 +45,9 @@ public class McpServletPublisherTest {
         when(bundleContext.registerService(
                         eq(Servlet.class), any(Servlet.class), servletProps.capture()))
                 .thenReturn(servletRegistration);
-        when(bundleContext.registerService(
-                        eq(Filter.class), isA(McpServletFilter.class), filterProps.capture()))
+        when(bundleContext.registerService(eq(Filter.class), same(filter), filterProps.capture()))
                 .thenReturn(filterRegistration);
-        publisher = new McpServletPublisher(bundleContext);
+        publisher = new McpServletPublisher(bundleContext, filter);
     }
 
     @Test

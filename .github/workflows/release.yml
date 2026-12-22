@@ -64,7 +64,7 @@ jobs:
     - name: Run container tests
       env:
         VERSION: ${{ steps.version.outputs.version }}
-      run: xvfb-run ./gradlew integrationTest -x test -PreleaseVersion="$VERSION"
+      run: xvfb-run make integration-test VERSION="$VERSION"
 
     # Convenience copy of the bridge bundle, so the app release page stays
     # self-sufficient for users. The registry only ever pins the copy attached

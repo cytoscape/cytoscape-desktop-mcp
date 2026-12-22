@@ -16,8 +16,10 @@ No formatter/linter is currently configured. The `-Xlint:deprecation` flag is ac
 ```
 src/main/java/edu/ucsd/idekerlab/cytoscapemcp/
 ├── CyActivator.java                   # OSGi bundle activator — starts/stops MCP server
-├── McpEndpoint.java                   # JAX-RS @Path("/mcp") resource — POST/DELETE, no @Context
-├── McpTransportProvider.java          # MCP Streamable HTTP wire-protocol logic (JAX-RS Response/StreamingOutput)
+├── McpEndpoint.java                   # Jakarta REST @Path("/mcp") resource — /mcp/health and /mcp/manifest
+├── McpServletTransport.java           # Builds the MCP SDK's servlet, which serves /mcp
+├── McpServletPublisher.java           # Publishes that servlet and its filter through the OSGi HTTP Whiteboard
+├── McpServletFilter.java              # Adapts the servlet to CyREST and to MCP clients
 ├── ui/
 │   ├── McpStatusPanel.java            # MCP toolbar button (extends JButton)
 │   └── McpConfigDialog.java           # Agent configuration dialog (renders AgentConfiguration.md)
@@ -105,4 +107,4 @@ The tool downloads the CX stream directly from NDEx via `URL.openStream()`, then
 - Non-provided deps are physically unpacked into the bundle JAR via the `embed` Gradle configuration
 
 ## CI
-GitHub Actions (`.github/workflows/ci.yml`) builds the Cytoscape 3.11 API, then runs `make test` and `make integration-test` on every push and PR to main using JDK 25 + Temurin + Gradle cache.
+GitHub Actions (`.github/workflows/ci.yml`) builds the Cytoscape 3.11 API at the commits pinned in the `Makefile`, then runs `make test` and `make integration-test` on every push and PR to main using JDK 25 + Temurin + Gradle cache.

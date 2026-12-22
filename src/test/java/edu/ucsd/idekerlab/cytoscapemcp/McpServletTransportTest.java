@@ -23,10 +23,13 @@ import edu.ucsd.idekerlab.cytoscapemcp.fixture.McpHttpClient;
 import edu.ucsd.idekerlab.cytoscapemcp.fixture.McpHttpClient.Event;
 import edu.ucsd.idekerlab.cytoscapemcp.fixture.McpHttpClient.EventStream;
 
+import org.cytoscape.event.CyEventHelper;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
 
 import io.modelcontextprotocol.json.jackson2.JacksonMcpJsonMapper;
 import io.modelcontextprotocol.json.schema.jackson2.DefaultJsonSchemaValidator;
@@ -71,7 +74,7 @@ public class McpServletTransportTest {
         ServletHolder servlet = new ServletHolder(transport);
         servlet.setAsyncSupported(true);
         context.addServlet(servlet, McpServletTransport.ENDPOINT);
-        FilterHolder filter = new FilterHolder(new McpServletFilter());
+        FilterHolder filter = new FilterHolder(new McpServletFilter(mock(CyEventHelper.class)));
         filter.setAsyncSupported(true);
         context.addFilter(filter, McpServletTransport.ENDPOINT, EnumSet.of(DispatcherType.REQUEST));
 

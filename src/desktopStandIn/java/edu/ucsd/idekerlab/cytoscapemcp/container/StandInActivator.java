@@ -24,6 +24,7 @@ import org.cytoscape.application.CyApplicationManager;
 import org.cytoscape.application.swing.CySwingApplication;
 import org.cytoscape.command.AvailableCommands;
 import org.cytoscape.command.CommandExecutorTaskFactory;
+import org.cytoscape.event.CyEventHelper;
 import org.cytoscape.io.read.CyNetworkReaderManager;
 import org.cytoscape.io.read.InputStreamTaskFactory;
 import org.cytoscape.model.CyNetworkFactory;
@@ -60,6 +61,7 @@ public class StandInActivator implements BundleActivator {
                     AvailableCommands.class,
                     CommandExecutorTaskFactory.class,
                     CyApplicationManager.class,
+                    CyEventHelper.class,
                     CyLayoutAlgorithmManager.class,
                     CyNetworkFactory.class,
                     CyNetworkManager.class,

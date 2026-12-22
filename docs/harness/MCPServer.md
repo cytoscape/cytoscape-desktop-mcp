@@ -38,10 +38,11 @@ This is the endpoint used by `McpLivenessProbe` to drive the green/red toolbar b
 
 `McpServletPublisher` publishes it through the OSGi HTTP Whiteboard, by registering it as a `jakarta.servlet.Servlet` service with the path `/mcp` and async support. CyREST 4 publishes its Jersey servlet the same way at `/*`. The exact path wins, so `/mcp` reaches the MCP servlet and everything else, `/mcp/health` included, reaches CyREST.
 
-`McpServletFilter` sits in front of the servlet and adapts it in four ways:
+`McpServletFilter` sits in front of the servlet and adapts it in five ways:
 
 | What the filter does | Why |
 |---|---|
+| Delivers pending desktop events before each request | The desktop delivers some model events in batches on a timer. CyREST delivers them in a Jersey filter, which `/mcp` bypasses. Without this, a call can miss the result of the one before it |
 | Adds CyREST's cross-origin headers | CyREST adds them in a Jersey filter, which `/mcp` bypasses |
 | Hides `Last-Event-ID` | The SDK keeps no event history. Given this header it answers with a stream that never receives anything, so a client that reconnects would miss every notification |
 | Sends the headers when a stream opens | The SDK sends them with the first event, which leaves a client waiting on a quiet stream |
@@ -49,7 +50,7 @@ This is the endpoint used by `McpLivenessProbe` to drive the green/red toolbar b
 
 `McpServletTransport` also gives the servlet a JSON mapper that writes an error as `{"code", "message"}`. By default the SDK serializes the Java exception, stack trace included.
 
-Check these five points when upgrading the SDK. They hold for SDK 1.1.0, and the tests in `McpServletTransportTest` and `McpGetStreamIT` cover them.
+Check the last three rows and the JSON mapper when upgrading the SDK. They hold for SDK 1.1.0, and the tests in `McpServletTransportTest` and `McpGetStreamIT` cover them.
 
 ## JAX-RS endpoints through CyREST
 

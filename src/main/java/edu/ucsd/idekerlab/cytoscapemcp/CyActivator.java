@@ -34,6 +34,7 @@ import org.cytoscape.application.events.CyShutdownListener;
 import org.cytoscape.application.swing.CySwingApplication;
 import org.cytoscape.command.AvailableCommands;
 import org.cytoscape.command.CommandExecutorTaskFactory;
+import org.cytoscape.event.CyEventHelper;
 import org.cytoscape.io.read.InputStreamTaskFactory;
 import org.cytoscape.model.CyNetworkFactory;
 import org.cytoscape.model.CyNetworkManager;
@@ -537,7 +538,9 @@ public class CyActivator extends AbstractCyActivator {
                         ensureCommandIndexed);
         LOGGER.info("MCP sync server built");
 
-        McpServletPublisher publisher = new McpServletPublisher(bundleContext);
+        CyEventHelper eventHelper = getService(bundleContext, CyEventHelper.class);
+        McpServletPublisher publisher =
+                new McpServletPublisher(bundleContext, new McpServletFilter(eventHelper));
         publisher.publish(transport);
         servletPublisher = publisher;
 
