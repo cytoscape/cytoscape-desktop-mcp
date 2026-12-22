@@ -291,7 +291,35 @@ tasks.named('jar') {
 publishing {
     publications {
         maven(MavenPublication) {
-            from components.java
+            // Listed explicitly: `from components.java` would declare every library packed
+            // inside the jar as a dependency in the POM.
+            artifact tasks.named('jar')
+            pom {
+                name = 'Cytoscape MCP Server'
+                description = 'MCP server for Cytoscape Desktop, packaged as a Cytoscape app.'
+                licenses {
+                    license {
+                        name = 'BSD-3-Clause'
+                        url = 'https://opensource.org/license/bsd-3-clause'
+                        distribution = 'repo'
+                    }
+                }
+            }
+        }
+    }
+    repositories {
+        maven {
+            // The NRNB-hosted Nexus. Credentials come from ~/.gradle/gradle.properties as
+            // `<repository id>User` / `<repository id>Pwd`, or from REPO_USER / REPO_PWD, which
+            // release.yml supplies from GitHub secrets.
+            name = 'nexus'
+            def snapshot = version.toString().endsWith('SNAPSHOT')
+            def repoId = snapshot ? 'cytoscape_snapshots' : 'cytoscape_releases'
+            url = "https://nrnb-nexus.ucsd.edu/repository/${repoId}/"
+            credentials {
+                username = findProperty("${repoId}User") ?: System.getenv('REPO_USER')
+                password = findProperty("${repoId}Pwd") ?: System.getenv('REPO_PWD')
+            }
         }
     }
 }
