@@ -283,7 +283,8 @@ public class ValidationService {
     /**
      * Detects the most likely column delimiter in a plain-text tabular file by finding the
      * candidate (tab=9, comma=44, pipe=124, semicolon=59) whose occurrence count is positive and
-     * identical across the first five sampled non-blank, non-comment lines.
+     * identical across the first five sampled non-blank, non-comment lines. Delimiters inside
+     * quoted fields are not counted.
      *
      * @param file the file to sample
      * @param commentChar lines starting with this character are skipped; {@code null} to disable
@@ -315,9 +316,7 @@ public class ValidationService {
             char c = (char) delim;
             int[] counts = new int[lines.size()];
             for (int i = 0; i < lines.size(); i++) {
-                for (char ch : lines.get(i).toCharArray()) {
-                    if (ch == c) counts[i]++;
-                }
+                counts[i] = DelimitedLine.countDelimiters(lines.get(i), c);
             }
             if (counts[0] == 0) continue;
             boolean consistent = true;

@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `GET /mcp`, which opens an event stream for server notifications as the MCP standard describes. Earlier versions refused it.
 - Fixed `command_gateway_invoke` rejecting every parameter of a command that lists none, such as `string protein query` right after stringApp is installed. The parameters now go to the command, as they do through CyREST. [pull/26](https://github.com/cytoscape/cytoscape-desktop-mcp/pull/26)
 - Fixed `command_gateway_invoke` failing when a parameter with a minimum and maximum, such as the `limit` of `string protein query`, was sent as a number.
+- Fixed CSV and other delimited text files with quoted fields, such as those written by R's `write.csv`. The quotes became part of column names and values, so no row matched a node, and a file with the delimiter inside quotes was rejected. This applies to `get_file_columns`, `load_cytoscape_network_view` and `table_import_file`.
+- Fixed `table_import_file` splitting pipe-delimited files into single characters.
 
 ## [1.0.3] - 2026-08-31
 

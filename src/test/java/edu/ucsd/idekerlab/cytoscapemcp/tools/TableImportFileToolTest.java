@@ -648,6 +648,40 @@ public class TableImportFileToolTest {
         assertTrue(response.contains("\\\"rows_imported\\\":3"));
     }
 
+    /** Text files as written by R's write.csv, which quotes every string. */
+    @Test
+    public void currentNetworkView_quotedCsv_matchesAndSetsUnquotedValues() throws Exception {
+        assertGeneRowImported(
+                "\"gene\",\"description\",\"logFC\"\n"
+                        + "\"BRCA1\",\"BRCA1, DNA repair associated\",-1.5\n");
+    }
+
+    @Test
+    public void currentNetworkView_pipeDelimited_matchesAndSetsValues() throws Exception {
+        assertGeneRowImported("gene|description|logFC\nBRCA1|BRCA1, DNA repair associated|-1.5\n");
+    }
+
+    private void assertGeneRowImported(String content) throws Exception {
+        when(appManager.getCurrentNetwork()).thenReturn(mockNetwork);
+        when(mockNetwork.getDefaultNodeTable()).thenReturn(mockTable);
+        when(mockTable.getTitle()).thenReturn("default node");
+        when(mockTable.getMatchingRows("shared name", "BRCA1")).thenReturn(List.of(mockRow));
+
+        File file = Files.createTempFile("genes_", ".txt").toFile();
+        try {
+            Files.writeString(file.toPath(), content);
+            String response = callToolRaw(buildCurrentNetworkViewCall(file.getPath(), "node"));
+            assertTrue(response, response.contains("\\\"rows_imported\\\":1"));
+        } finally {
+            file.delete();
+        }
+
+        verify(mockTable).createColumn("description", String.class, false);
+        verify(mockTable).createColumn("logFC", Double.class, false);
+        verify(mockRow).set("description", "BRCA1, DNA repair associated");
+        verify(mockRow).set("logFC", -1.5);
+    }
+
     // -----------------------------------------------------------------------
     // Helpers
     // -----------------------------------------------------------------------
