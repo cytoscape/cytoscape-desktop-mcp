@@ -559,6 +559,30 @@ public class LoadNetworkViewToolTest {
     }
 
     @Test
+    public void tabularCsv_quotedFields_unquotedNodeNamesAndEdgeAttribute() throws Exception {
+        stubTabularNetwork();
+
+        String response =
+                callToolRaw(
+                        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\","
+                                + "\"params\":{\"name\":\"load_cytoscape_network_view\","
+                                + "\"arguments\":{\"source\":\"tabular-file\","
+                                + "\"file_path\":{\"waived\":false,\"parameter\":\""
+                                + fixturePath("genes_quoted.csv")
+                                + "\"},"
+                                + "\"source_column\":{\"waived\":false,\"parameter\":\"Gene1\"},"
+                                + "\"target_column\":{\"waived\":false,\"parameter\":\"Gene2\"},"
+                                + "\"use_header_row\":{\"waived\":false,\"parameter\":true},"
+                                + "\"node_attributes_source_columns\":{\"waived\":false,\"parameter\":[]},"
+                                + "\"node_attributes_target_columns\":{\"waived\":false,\"parameter\":[]}}}}");
+
+        assertFalse(response, response.contains("\"isError\":true"));
+        verify(mockNodeRow).set(CyNetwork.NAME, "BRCA1");
+        verify(mockNodeRow).set(CyNetwork.NAME, "BARD1");
+        verify(mockEdgeRow).set("Description", "BRCA1, DNA repair associated");
+    }
+
+    @Test
     public void tabularCsv_tabDelimited_import() throws Exception {
         stubTabularNetwork();
         String tsvPath = fixturePath("genes_tab.tsv");

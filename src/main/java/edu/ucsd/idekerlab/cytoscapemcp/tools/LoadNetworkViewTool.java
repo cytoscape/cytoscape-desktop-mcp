@@ -1071,7 +1071,7 @@ public class LoadNetworkViewTool {
             String firstLine = reader.readLine();
             if (firstLine == null) return result;
 
-            String[] firstParts = splitLine(firstLine, delimiter);
+            String[] firstParts = DelimitedLine.split(firstLine, delimiter);
 
             if (useHeaderRow) {
                 for (String h : firstParts) headers.add(h.trim());
@@ -1090,7 +1090,7 @@ public class LoadNetworkViewTool {
             String line;
             while ((line = reader.readLine()) != null) {
                 if (line.isBlank()) continue;
-                String[] parts = splitLine(line, delimiter);
+                String[] parts = DelimitedLine.split(line, delimiter);
                 Map<String, String> rowMap = new LinkedHashMap<>();
                 for (int i = 0; i < headers.size(); i++) {
                     rowMap.put(headers.get(i), i < parts.length ? parts[i].trim() : "");
@@ -1100,10 +1100,6 @@ public class LoadNetworkViewTool {
         }
 
         return result;
-    }
-
-    private String[] splitLine(String line, char delimiter) {
-        return line.split(java.util.regex.Pattern.quote(String.valueOf(delimiter)), -1);
     }
 
     private String cellStringValue(Cell cell) {

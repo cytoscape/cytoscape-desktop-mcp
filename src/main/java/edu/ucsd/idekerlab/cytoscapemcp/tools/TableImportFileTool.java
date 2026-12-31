@@ -770,7 +770,6 @@ public class TableImportFileTool {
     List<String[]> parseTextFile(File file, int delimCode, String commentChar, boolean useHeaderRow)
             throws IOException {
         List<String[]> result = new ArrayList<>();
-        String delim = String.valueOf((char) delimCode);
         try (BufferedReader reader =
                 new BufferedReader(
                         new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
@@ -783,7 +782,7 @@ public class TableImportFileTool {
                     firstLine = false;
                 }
                 if (commentChar != null && line.startsWith(commentChar)) continue;
-                result.add(line.split(delim, -1));
+                result.add(DelimitedLine.split(line, (char) delimCode));
             }
         }
         return result;

@@ -138,6 +138,22 @@ public class GetFileColumnsToolTest {
     }
 
     @Test
+    public void quotedCsv_returnsUnquotedHeadersAndValues() throws Exception {
+        String response = callTool(buildArgs(fixturePath("genes_quoted.csv"), true, null));
+
+        assertNoError(response);
+        JsonNode result = extractResult(response);
+        JsonNode columns = result.get("columns");
+        assertEquals(3, columns.size());
+        assertEquals("Gene1", columns.get(0).get("name").asText());
+        assertEquals("Description", columns.get(2).get("name").asText());
+
+        JsonNode firstRow = result.get("sample_rows").get(0);
+        assertEquals("BRCA1", firstRow.get(0).asText());
+        assertEquals("BRCA1, DNA repair associated", firstRow.get(2).asText());
+    }
+
+    @Test
     public void useHeaderRowFalse_returnsOrdinalNames() throws Exception {
         String path = fixturePath("genes_comma.csv");
         String response = callTool(buildArgs(path, false, null));

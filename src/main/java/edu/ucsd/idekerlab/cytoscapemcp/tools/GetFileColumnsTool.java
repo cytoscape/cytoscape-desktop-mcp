@@ -8,7 +8,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.DataFormatter;
@@ -268,8 +267,6 @@ public class GetFileColumnsTool {
 
     private CallToolResult handleText(File file, char delimiter, boolean useHeaderRow)
             throws Exception {
-        String delimPattern = Pattern.quote(String.valueOf(delimiter));
-
         try (BufferedReader reader =
                 new BufferedReader(
                         new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
@@ -279,7 +276,7 @@ public class GetFileColumnsTool {
             }
             if (firstLine.startsWith("﻿")) firstLine = firstLine.substring(1);
 
-            String[] firstParts = firstLine.split(delimPattern, -1);
+            String[] firstParts = DelimitedLine.split(firstLine, delimiter);
             List<String> columnNames;
             List<List<String>> sampleRows = new ArrayList<>();
 
@@ -293,7 +290,7 @@ public class GetFileColumnsTool {
             int maxSample = useHeaderRow ? 3 : 2;
             String line;
             while (sampleRows.size() < maxSample && (line = reader.readLine()) != null) {
-                sampleRows.add(trimAll(line.split(delimPattern, -1)));
+                sampleRows.add(trimAll(DelimitedLine.split(line, delimiter)));
             }
 
             return buildResult(columnNames, sampleRows);
