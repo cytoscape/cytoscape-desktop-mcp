@@ -64,7 +64,7 @@ npm can only hand publishing rights to a GitHub workflow for a package that alre
 
 ### 1. Publish the first version by hand
 
-From `main`, as a member of the `cytoscape` npm org:
+From `master`, as a member of the `cytoscape` npm org:
 
 ```bash
 npm login

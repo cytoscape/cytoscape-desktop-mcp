@@ -107,4 +107,4 @@ The tool downloads the CX stream directly from NDEx via `URL.openStream()`, then
 - Non-provided deps are physically unpacked into the bundle JAR via the `embed` Gradle configuration
 
 ## CI
-GitHub Actions (`.github/workflows/ci.yml`) builds the Cytoscape 3.11 API at the commits pinned in the `Makefile`, then runs `make test` and `make integration-test` on every push and PR to main using JDK 25 + Temurin + Gradle cache.
+GitHub Actions (`.github/workflows/ci.yml`) builds the Cytoscape 3.11 API at the commits pinned in the `Makefile`, then runs `make test` and `make integration-test` on every push and PR to master using JDK 25 + Temurin + Gradle cache.

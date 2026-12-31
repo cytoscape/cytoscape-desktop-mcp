@@ -3,10 +3,12 @@ name: Continuous Integration
 on:
   push:
     branches:
-      - main  # Run on merge to main
+      - master  # Run on merge to master
+      - main
   pull_request:
     branches:
-      - main  # Run on PR updates targeting main
+      - master  # Run on PR updates targeting master
+      - main
 
 permissions:
   contents: read

@@ -36,7 +36,7 @@ Click the **MCP** button in the bottom-left corner of Cytoscape to open the Agen
 
 ## Step 3: Use the tools from Agent
 
-Invoking the MCP tools requires some prompt engineering to provide key words or phrases which will activate the LLM to choose usage of a tool. Check out [MCPManifest.md](https://github.com/cytoscape/cytoscape-desktop-mcp/blob/main/MCPManifest.md) which contains 3 to 4 examples of Prompt snippets on each tool's description as reference of how to trigger LLM activation. 
+Invoking the MCP tools requires some prompt engineering to provide key words or phrases which will activate the LLM to choose usage of a tool. Check out [MCPManifest.md](https://github.com/cytoscape/cytoscape-desktop-mcp/blob/master/MCPManifest.md) which contains 3 to 4 examples of Prompt snippets on each tool's description as reference of how to trigger LLM activation. 
 
 * an example of a simple prompt which will lead the LLM to reason over the available tools as a whole and orchestrate their usage as building blocks into a sequence to reach the requested end result:
 ```

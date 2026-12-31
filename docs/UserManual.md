@@ -52,7 +52,7 @@ Changes to `mcp.ndexbaseurl` take effect immediately (tool calls read it at invo
 ---
 
 ## Available MCP Tools
-Check out [MCPManifest.md](https://github.com/cytoscape/cytoscape-desktop-mcp/blob/main/MCPManifest.md). It provides a catalog of all MCP Tools currently available. Each tool also contains 3 to 4 examples of Prompt snippets on each tool's description as reference of how to trigger LLM activation of the tool. 
+Check out [MCPManifest.md](https://github.com/cytoscape/cytoscape-desktop-mcp/blob/master/MCPManifest.md). It provides a catalog of all MCP Tools currently available. Each tool also contains 3 to 4 examples of Prompt snippets on each tool's description as reference of how to trigger LLM activation of the tool. 
 
 ---
 

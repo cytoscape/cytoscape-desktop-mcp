@@ -12,7 +12,7 @@ Before this bridge can do anything, you must:
 2. Install the **Cytoscape MCP Server** app — <https://apps.cytoscape.org/apps/cytoscapemcpserver>
 3. Have Cytoscape **running**, with that app enabled
 
-If you are configuring an agentic client to use the Cytoscape Desktop MCP, you likely do not need to install this bridge because you can configure the agentic client for a local MCP Streaming HTTP connector and use the port exposed by the Desktop App in Cytoscape Desktop directly, refer to [docs/AgentConfiguration.md](https://github.com/cytoscape/cytoscape-desktop-mcp/blob/main/docs/AgentConfiguration.md).  However, if the agentic application you are using does not support configuring local MCP connectors on the Streaming HTTP transport, then this bridge should be installed and used locally.
+If you are configuring an agentic client to use the Cytoscape Desktop MCP, you likely do not need to install this bridge because you can configure the agentic client for a local MCP Streaming HTTP connector and use the port exposed by the Desktop App in Cytoscape Desktop directly, refer to [docs/AgentConfiguration.md](https://github.com/cytoscape/cytoscape-desktop-mcp/blob/master/docs/AgentConfiguration.md).  However, if the agentic application you are using does not support configuring local MCP connectors on the Streaming HTTP transport, then this bridge should be installed and used locally.
 
 
 ## What it does
