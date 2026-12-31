@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import org.apache.lucene.analysis.standard.StandardAnalyzer;
-import org.apache.lucene.codecs.lucene99.Lucene99Codec;
+import org.apache.lucene.codecs.lucene104.Lucene104Codec;
 import org.apache.lucene.document.Document;
 import org.apache.lucene.document.Field;
 import org.apache.lucene.document.StoredField;
@@ -58,7 +58,7 @@ public class CommandService {
     public CommandService() throws Exception {
         ByteBuffersDirectory dir = new ByteBuffersDirectory();
         IndexWriterConfig config = new IndexWriterConfig(new StandardAnalyzer());
-        config.setCodec(new Lucene99Codec());
+        config.setCodec(new Lucene104Codec());
         this.luceneWriter = new IndexWriter(dir, config);
         this.searcherManager = new SearcherManager(luceneWriter, null);
         LOGGER.info("CommandService initialized (Lucene ByteBuffersDirectory)");
@@ -83,7 +83,7 @@ public class CommandService {
     public Set<String> getAllCommandKeys() throws Exception {
         IndexSearcher searcher = searcherManager.acquire();
         try {
-            TopDocs hits = searcher.search(new MatchAllDocsQuery(), MAX_COMMANDS);
+            TopDocs hits = searcher.search(MatchAllDocsQuery.INSTANCE, MAX_COMMANDS);
             Set<String> keys = new HashSet<>();
             StoredFields storedFields = searcher.storedFields();
             for (ScoreDoc sd : hits.scoreDocs) {

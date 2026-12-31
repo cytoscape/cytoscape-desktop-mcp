@@ -28,6 +28,9 @@ final class McpServletTransport {
         return HttpServletStreamableServerTransportProvider.builder()
                 .jsonMapper(new JacksonMcpJsonMapper(objectMapper()))
                 .mcpEndpoint(ENDPOINT)
+                // Off: it would end sessions that are idle for 30 minutes, and SDK 1.1.5 leaves
+                // its thread running after the transport is closed.
+                .sessionSweepInterval(null)
                 .build();
     }
 

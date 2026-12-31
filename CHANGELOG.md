@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - Unreleased
+
+- Updated the bundled libraries: MCP SDK 1.1.5, Jackson 2.21.10, commonmark 0.33.0, Apache POI 5.5.1 and Lucene 10.6.1. POI and Lucene are the versions that Cytoscape 3.11 uses.
+- The new MCP SDK can end sessions that are idle for 30 minutes. This is turned off, so sessions last as long as before.
+
 ## [1.1.0] - Unreleased
 
 - Ported to Cytoscape 3.11, which this version requires. The app now builds with Java 25 against Jakarta REST and Jakarta Servlet. The last version for Cytoscape 3.10 is 1.0.3. [issues/25](https://github.com/cytoscape/cytoscape-desktop-mcp/issues/25)
