@@ -281,6 +281,17 @@ public class McpServletTransportTest {
         assertFalse(body.get("message").asText().isEmpty());
     }
 
+    /** A thread that outlives the transport would stay behind when the app is stopped. */
+    @Test
+    public void leavesNoThreadBehind() {
+        McpServletTransport.create().closeGracefully().block();
+        assertEquals(
+                0,
+                Thread.getAllStackTraces().keySet().stream()
+                        .filter(thread -> thread.getName().contains("session-sweeper"))
+                        .count());
+    }
+
     private static void assertCrossOrigin(HttpResponse<?> r) {
         assertEquals(List.of("*"), r.headers().allValues("Access-Control-Allow-Origin"));
         assertEquals(List.of("true"), r.headers().allValues("Access-Control-Allow-Credentials"));
