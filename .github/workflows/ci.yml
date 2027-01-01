@@ -4,11 +4,9 @@ on:
   push:
     branches:
       - master  # Run on merge to master
-      - main
   pull_request:
     branches:
       - master  # Run on PR updates targeting master
-      - main
 
 permissions:
   contents: read
